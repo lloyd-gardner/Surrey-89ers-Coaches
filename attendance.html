@@ -229,7 +229,7 @@ body{font-family:'Inter',sans-serif;background:#080f0b;color:var(--offwhite);min
     <div class="legend-item"><span class="att-cell att-X">X</span> Not available</div>
     <div class="legend-item"><span class="att-cell att-I">I</span> Injured</div>
     <div class="legend-item"><span class="att-cell att-A">A</span> Away</div>
-    <div class="legend-item"><span class="att-cell att-S">S</span> Suspended</div>
+    <div class="legend-item"><span class="att-cell att-S">S</span> Sick</div>
   </div>
 
   <div class="section-title">Player Overview</div>
@@ -468,7 +468,7 @@ async function init(){
 
   const playerStats = PLAYERS.map(p=>{
     const data = findData(p) || {};
-    let available=0, notAvail=0, injured=0, away=0, suspended=0;
+    let available=0, notAvail=0, injured=0, away=0, sick=0;
     const dots = activePractices.map(col=>{
       const s = data[col] || "";
       if(s==="O"){available++;return "O";}
@@ -476,15 +476,15 @@ async function init(){
       if(s==="X"){notAvail++;return "X";}
       if(s==="I"){injured++;return "I";}
       if(s==="A"){away++;return "A";}
-      if(s==="S"){suspended++;return "S";}
+      if(s==="S"){sick++;return "S";}
       return s;
     });
 
     const attended = available;
-    const missed = notAvail+injured+away+suspended;
+    const missed = notAvail+injured+away+sick;
     // Percentage is out of the sessions this player was expected at: blanks and
     // X (not available) are left out, so they count neither for nor against him.
-    const recorded = attended+injured+away+suspended;
+    const recorded = attended+injured+away+sick;
     const pct = recorded>0?Math.round((attended/recorded)*100):null;
 
     totalInjuryDays+=injured;
@@ -492,7 +492,7 @@ async function init(){
     totalAvailable+=attended;
     totalPossible+=recorded;
 
-    return {...p, available, notAvail, injured, away, suspended, missed, recorded, pct, dots};
+    return {...p, available, notAvail, injured, away, sick, missed, recorded, pct, dots};
   });
 
   // Stats strip
@@ -511,7 +511,7 @@ async function init(){
     if(p.notAvail) reasons.push(`<span class="pa-reason-pill pr-x">N/A ×${p.notAvail}</span>`);
     if(p.injured)  reasons.push(`<span class="pa-reason-pill pr-i">Injury ×${p.injured}</span>`);
     if(p.away)     reasons.push(`<span class="pa-reason-pill pr-a">Away ×${p.away}</span>`);
-    if(p.suspended)reasons.push(`<span class="pa-reason-pill pr-s">Suspended ×${p.suspended}</span>`);
+    if(p.sick)reasons.push(`<span class="pa-reason-pill pr-s">Sick ×${p.sick}</span>`);
 
     return `<div class="pa-card">
       <div class="pa-header">

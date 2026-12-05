@@ -466,7 +466,7 @@ const GD_OPTIONS=["NG","GD-4","GD-3","GD-2","GD-1","GD","GD+1","GD+2"];
 const COACH_OPTIONS=["Head Coach","Assistant Coach","Assistant Coaches","All Coaches","Strength Coach","S&C"];
 const PHASE_OPTIONS=["Pre Season","Regular Season","Playoffs","Off Season"];
 const SEGMENT_OPTIONS=["Warm Up","Primer","Heart Raiser","Teaching","Breakdown","Shooting","Team Shooting","Half Court","Transition","Scrimmage","Defensive Prep","Offensive Execution","Group 1","Group 2"];
-const STATUS_OPTS=[{v:"O",l:"In"},{v:"X",l:"Out"},{v:"I",l:"Injured"},{v:"A",l:"Away"},{v:"S",l:"Susp."}];
+const STATUS_OPTS=[{v:"O",l:"In"},{v:"X",l:"Out"},{v:"I",l:"Injured"},{v:"A",l:"Away"},{v:"S",l:"Sick"}];
 const TEAM_LABELS={team_5v5_Black:"5v5 · Light (Black)",team_5v5_White:"5v5 · Dark (White)",team_5v5_c:"5v5 · Team C",team_4v4_a:"4v4 · A",team_4v4_b:"4v4 · B",team_4v4_c:"4v4 · C",team_4v4_d:"4v4 · D"};
 
 function clean(s){return(s||"").replace(/^"|"$/g,"").trim();}
@@ -773,7 +773,7 @@ function buildPrintLayout(p, drills){
     const s=(r.statuses[p.practice_num]||"").toUpperCase();
     return ["X","I","A","S"].includes(s);
   });
-  const statusLabel={X:"Not Avail",I:"Injured",A:"Away",S:"Suspended"};
+  const statusLabel={X:"Not Avail",I:"Injured",A:"Away",S:"Sick"};
 
   function teamBlockHtml(teams,sectionLabel){
     if(!teams.length) return `<div class="print-side-title">${sectionLabel}</div><div class="print-roster-row">—</div>`;
@@ -883,7 +883,7 @@ function renderRoster(practiceNum){
     const s=(r.statuses[practiceNum]||"").toUpperCase();
     return ["X","I","A","S"].includes(s);
   });
-  const statusLabel={X:"Not Avail",I:"Injured",A:"Away",S:"Suspended"};
+  const statusLabel={X:"Not Avail",I:"Injured",A:"Away",S:"Sick"};
   const hint=LIVE?"None yet — tap ✎ Edit to pick teams":"No teams assigned";
   renderTeamGroup("roster-5v5", teams5, hint, ["Team Light","Team Dark"]);
   renderTeamGroup("roster-4v4", teams4, hint, ["Team Light","Team Dark"]);
