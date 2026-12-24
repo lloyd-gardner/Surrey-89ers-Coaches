@@ -2,6 +2,8 @@
    Teams are listed in data/out-of-bounds/index.json. Each team is a folder, data/out-of-bounds/<slug>/ :
      plays.json + clips/   plays from film (both optional until the film is done)
      calls.csv             the CSV button in the gameday app, as downloaded (optional)
+   Calls sent with the gameday app's Send to hub button come from the Supabase table gameday_calls.
+   A team shows up as soon as calls are sent, with or without a folder.
    Logged calls are matched to clips by date, quarter and game clock at the inbound, and name the plays.
    Uses the scouting page's own classes and colour variables. */
 (function(){
@@ -39,7 +41,10 @@ const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function readCalls(text){const rows=[];let r=[],f='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c=='"'&&text[i+1]=='"'){f+='"';i++}else if(c=='"')q=false;else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);rows.push(r)}
  const h=(rows.shift()||[]).map(x=>x.replace(/^\uFEFF/,'').trim());if(!h.includes('Call')||!h.includes('Clock'))return [];
  return rows.filter(x=>x.length>=h.length-1&&x[h.indexOf('Clock')]).map(x=>{const g=n=>(x[h.indexOf(n)]||'').trim(),m=g('Clock').split(':'),Q=g('Quarter'),t=g('Tags'),d=new Date(g('Logged at'));
-  return{q:/^OT/.test(Q)?4+(+Q.slice(2)||1):+Q.replace(/\D/g,''),s:+m[0]*60+ +m[1],call:g('Call'),tags:t,note:g('Note'),type:/BLOB/.test(t)?'endline':/SLOB/.test(t)?'sideline':'',d:isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/London'}).replace('Sept','Sep')}})}
+  return tidy(/^OT/.test(Q)?4+(+Q.slice(2)||1):+Q.replace(/\D/g,''),+m[0]*60+ +m[1],g('Call'),t,g('Note'),d)})}
+const tidy=(q,s,call,tags,note,d)=>({q,s,call,tags,note,type:/BLOB/.test(tags)?'endline':/SLOB/.test(tags)?'sideline':'',d:isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/London'}).replace('Sept','Sep')});
+/* the league's teams by city, so "Sheffield Sharks" and "B. BRAUN SHEFFIELD SHARKS" are the same team */
+const CITY=['LONDON','CHESHIRE','MANCHESTER','SHEFFIELD','NEWCASTLE','SURREY','BRISTOL','LEICESTER','CALEDONIA','LIVERPOOL'],city=n=>{n=String(n||'').toUpperCase();return CITY.find(c=>n.includes(c))||n};
 /* nearest call to nearest clip, same game and quarter, within 10 seconds of game clock */
 function link(D,calls){const of={};D.plays.forEach(p=>p.groups.forEach(g=>g.ks.forEach(k=>of[k]=p)));const L=[];
  calls.forEach(c=>{for(const k in of){const x=D.clips[k];if(x.q==c.q&&x.s!=null&&x.d==c.d&&(!c.type||c.type==kind(of[k]))&&Math.abs(x.s-c.s)<=10)L.push([Math.abs(x.s-c.s),c,k])}});
@@ -112,16 +117,22 @@ function render(el,D,base,calls){
  el.onkeydown=e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('g[data-k]')){e.preventDefault();pick(e.target.dataset.k)}};
  show(D.plays[0].id);(function tick(){if(run!=stopLoop||!el.isConnected)return;paint();requestAnimationFrame(tick)})()}
 /* tab logic for scouting.html */
-const ROOT='data/out-of-bounds/';let teams=null;
+const ROOT='data/out-of-bounds/';let teams=null,sent=[];
 const get=async(u,json)=>{try{const r=await fetch(u,{cache:'no-cache'});return r.ok?(json?await r.json():await r.text()):null}catch(e){return null}};
 let lastOpp='';
 /* runs every time the tab is opened, so it follows the fixture picked on Next Opponent */
+async function sentCalls(){try{return (typeof sbFetch=='function'?await sbFetch('gameday_calls?select=opponent,calls,sent_at&order=sent_at'):[])||[]}catch(e){return []}}
 async function tab(next){const sel=document.getElementById('sp-team'),box=document.getElementById('sp-content');
- if(!teams){teams=await get(ROOT+'index.json',true)||[];sel.innerHTML='<option value="">Select a team…</option>'+teams.map(t=>`<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join('');sel.onchange=()=>open(sel.value)}
+ if(!teams){let list;[list,sent]=await Promise.all([get(ROOT+'index.json',true),sentCalls()]);teams=list||[];
+  sent.forEach(r=>{if(!teams.some(t=>city(t.name)==city(r.opponent)))teams.push({key:r.opponent,slug:r.opponent.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:r.opponent})});
+  sel.innerHTML='<option value="">Select a team…</option>'+teams.map(t=>`<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join('');sel.onchange=()=>open(sel.value)}
  let o='';for(let i=0;i<40&&!(o=next())&&!sel.value;i++)await new Promise(r=>setTimeout(r,250));
  if(!o||o==lastOpp){if(!o&&!sel.value)box.innerHTML='<div class="loading-state">Pick a team above.</div>';return}lastOpp=o;
- const t=teams.find(t=>t.key==o);sel.value=t?t.slug:'';if(t)open(t.slug);else{stopLoop++;box.innerHTML='<div class="loading-state">No out-of-bounds plays for the next opponent yet.</div>'}}
+ const t=teams.find(t=>city(t.name)==city(o));sel.value=t?t.slug:'';if(t)open(t.slug);else{stopLoop++;box.innerHTML='<div class="loading-state">No out-of-bounds plays for the next opponent yet.</div>'}}
 async function open(slug){const box=document.getElementById('sp-content'),me=++stopLoop;if(!slug){box.innerHTML='';return}box.innerHTML='<div class="loading-state"><div class="loading-spinner"></div></div>';
- const base=`${ROOT}${slug}/`,[D,csv]=await Promise.all([get(base+'plays.json',true),get(base+'calls.csv')]);if(me==stopLoop)render(box,D,base,readCalls(csv||''))}
+ const base=`${ROOT}${slug}/`,[D,csv]=await Promise.all([get(base+'plays.json',true),get(base+'calls.csv')]);if(me!=stopLoop)return;
+ const T=teams.find(t=>t.slug==slug),calls=readCalls(csv||''),same=(a,b)=>a.q==b.q&&a.s==b.s&&a.d==b.d&&a.call==b.call;
+ sent.filter(r=>city(r.opponent)==city(T.name)).forEach(r=>(r.calls||[]).forEach(c=>{const x=tidy(c.per,c.rem,c.call,(c.tags||[]).join('; '),c.note||'',new Date(c.at));if(!calls.some(y=>same(x,y)))calls.push(x)}));
+ render(box,D,base,calls)}
 window.OutOfBounds={render,tab,readCalls};
 })();
