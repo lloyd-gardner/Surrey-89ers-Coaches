@@ -369,6 +369,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
     <div class="nav-tab" id="tab-player-slides" onclick="showSection('player-slides')">🃏 Player Slides</div>
     <div class="nav-tab" id="tab-self-scout" onclick="showSection('self-scout')">🟢 Surrey 89ers</div>
     <div class="nav-tab" id="tab-synergy-scouting" onclick="showSection('synergy-scouting')">🎯 Synergy Scouting</div>
+    <div class="nav-tab" id="tab-out-of-bounds" onclick="showSection('out-of-bounds')">🎬 Out of Bounds</div>
   </div>
 
   <div class="page-content">
@@ -655,6 +656,15 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
       <div id="syn-content">
         <div class="loading-state">Choose an opponent above to view their Synergy scouting report.</div>
       </div>
+    </div>
+
+    <!-- ── OUT OF BOUNDS (out-of-bounds.js + data/out-of-bounds/) ── -->
+    <div class="section-view" id="section-out-of-bounds">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <div><div class="page-title">Out of Bounds</div><div class="page-sub">Endline and sideline plays, animated from game film</div></div>
+        <select id="sp-team" class="btn" style="min-width:220px" aria-label="Team"><option value="">Select a team…</option></select>
+      </div>
+      <div id="sp-content"><div class="loading-state"><div class="loading-spinner"></div></div></div>
     </div>
 
     <div class="section-view" id="section-team-profiles">
@@ -1699,7 +1709,7 @@ function playerRowHTML(p, showGrade=true){
 // ═══════════════════════════════════════════
 // SECTION NAV
 // ═══════════════════════════════════════════
-const SECS=["league","league-leaders","next-opponent","team-profiles","player-slides","self-scout","synergy-scouting"];
+const SECS=["league","league-leaders","next-opponent","team-profiles","player-slides","self-scout","synergy-scouting","out-of-bounds"];
 let loaded={};
 function showSection(id){
   SECS.forEach(s=>{
@@ -1711,6 +1721,11 @@ function showSection(id){
     // can change after this tab was first loaded, so a one-time cached
     // render would show stale highlighting.
     renderLeagueLeadersStandalone();
+    return;
+  }
+  if(id==="out-of-bounds"){
+    // Runs each time so it follows the active fixture.
+    OutOfBounds.tab(()=>NEXT_OPP);
     return;
   }
   if(!loaded[id]){
@@ -7341,5 +7356,6 @@ function exportSynergyReport(){
   }
 })();
 </script>
+<script src="out-of-bounds.js"></script>
 </body>
 </html>
