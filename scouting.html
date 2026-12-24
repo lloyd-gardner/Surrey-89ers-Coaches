@@ -117,6 +117,27 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
 .pt-side-btn:first-child{border-radius:4px 0 0 4px}
 .pt-side-btn:last-child{border-radius:0 4px 4px 0;border-left:none}
 .pt-side-btn.active{background:var(--green);border-color:var(--green);color:var(--offwhite)}
+/* Performance Goals (Surrey 89ers tab) */
+.pg-summary{display:flex;flex-wrap:wrap;gap:18px 44px;padding:16px;border-bottom:1px solid var(--border-soft)}
+.pg-lbl{font-size:11px;color:rgba(250,249,246,0.6);margin-bottom:4px}
+.pg-val{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;line-height:1.1}
+.pg-val span{font-size:15px;color:rgba(250,249,246,0.6)}
+.pg-sub{font-size:11px;color:rgba(250,249,246,0.6);margin-top:3px}
+.pg-scroll{overflow-x:auto}
+.pg-table th,.pg-table td{padding:8px 10px}
+.pg-table .pg-name{position:sticky;left:0;z-index:2;background:#0f1f16;font-weight:600;border-right:1px solid var(--border-soft)}
+.pg-table tr:hover td.pg-name{background:#12271b}
+.pg-table .pg-target{color:rgba(250,249,246,0.7)}
+.pg-table .pg-of,.pg-table .pg-total span{color:rgba(250,249,246,0.5);font-weight:400;font-size:11px}
+.pg-table .pg-game{text-align:center}
+.pg-table th.pg-game{letter-spacing:0.3px;line-height:1.5;text-transform:none;font-size:10px}
+.pg-table th .pg-opp{color:var(--offwhite);font-size:11px}
+.pg-table .pg-first{border-left:1px solid var(--border)}
+.pg-table .pg-total td{font-weight:700;font-size:15px}
+.pg-table .pg-group td{padding-top:14px;padding-bottom:5px;color:#4ade80;font-size:11px;font-weight:700}
+.pg-cell{display:inline-block;min-width:52px;padding:3px 6px;border-radius:5px;color:rgba(250,249,246,0.6);font-variant-numeric:tabular-nums}
+.pg-cell.pg-hit{background:var(--green);color:#fff;font-weight:700}
+@media(max-width:700px){.pg-table .pg-name{white-space:normal;min-width:132px;max-width:132px}.pg-summary{gap:14px 26px}}
 .pt-notes{font-size:11px;line-height:1.6;color:var(--muted);padding:14px 16px;border-top:1px solid var(--border-soft)}
 .pt-notes b{color:var(--offwhite);font-weight:600}
 .pt-notes ul{margin:6px 0 8px 18px;padding:0}
@@ -339,7 +360,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
   <div class="login-box">
     <img class="login-logo" id="login-logo" alt="Surrey 89ers">
     <div class="login-title">Surrey 89ers</div>
-    <div class="login-sub">Scouting · 2025-26</div>
+    <div class="login-sub">Scouting · 2026-27</div>
     <input class="login-input" type="password" id="login-pass" placeholder="Password" autocomplete="off">
     <button class="login-btn" onclick="tryLogin()">Sign In</button>
     <div class="login-error" id="login-error">Incorrect password.</div>
@@ -352,7 +373,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
       <img class="topbar-logo" id="topbar-logo" alt="89ers" style="background:#fff;padding:2px;">
       <div>
         <div class="topbar-title">Surrey 89ers</div>
-        <div class="topbar-sub">Scouting · 2025-26</div>
+        <div class="topbar-sub">Scouting · 2026-27</div>
       </div>
     </div>
    <div style="display:flex;gap:8px;align-items:center">
@@ -378,7 +399,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
     <div class="section-view active" id="section-league">
       <div class="page-header">
         <div class="page-title">League</div>
-        <div class="page-sub">BBL Super League Men · 2025-26</div>
+        <div class="page-sub">BBL Super League Men · 2026-27</div>
       </div>
 
       <div class="section-header"><div class="section-label">Standings</div></div>
@@ -686,8 +707,12 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
 
     <!-- ── SELF SCOUT ── -->
     <div class="section-view" id="section-self-scout">
-      <div class="page-header"><div class="page-title">Surrey 89ers</div><div class="page-sub">Self scout · 2025-26</div></div>
+      <div class="page-header"><div class="page-title">Surrey 89ers</div><div class="page-sub">Self scout · 2026-27</div></div>
       <div class="grid-4" id="ss-overview" style="margin-bottom:24px"></div>
+      <div class="card" style="margin-bottom:24px">
+        <div class="card-header"><div class="card-title">Performance Goals</div></div>
+        <div id="ss-goals"><div class="loading-state"><div class="loading-spinner"></div></div></div>
+      </div>
       <div class="card" id="ss-trend-card" style="margin-bottom:24px">
         <div class="card-header" style="flex-wrap:wrap;gap:10px">
           <div class="card-title">Season Trend</div>
@@ -6923,11 +6948,172 @@ function drawSeasonTrend(){
     </details>`;
 }
 
+// ═══════════════════════════════════════════
+// PERFORMANCE GOALS (Surrey 89ers tab) — 24 Dec 2026
+// ═══════════════════════════════════════════
+// Per-game targets: Murray State's defensive and offensive goals plus three of
+// our own, which we want to reach on offence and hold opponents under on
+// defence. To change a target, edit `t` (and `op` if the direction changes).
+// A game is judged on the number as displayed, so a cell reading 73.0% always
+// counts as hitting a 73% target.
+//   f(s, k) — s = _trendSums() totals for one game or a whole season,
+//             k = play-by-play totals from computeStopsAndRuns()
+// Season figures are true totals (e.g. all points ÷ all possessions).
+const PERF_GOALS=[
+  {g:"Defence", label:"Opponent Points per Possession", op:"<",  t:1.0, dec:2, f:s=>_div(s.PA,s.PO)},
+  {g:"Defence", label:"Defensive Rebound %",            op:">=", t:73,  dec:1, pct:true, f:s=>_div(s.DREB,s.DREB+s.oOREB,100)},
+  {g:"Defence", label:"Forced Turnover %",              op:">=", t:20,  dec:1, pct:true, f:s=>_div(s.oTOV,s.oFGA-s.oOREB+s.oTOV+0.44*s.oFTA,100)},
+  {g:"Defence", label:"Opponent Free Throw Rate",       op:"<",  t:33,  dec:1, pct:true, f:s=>_div(s.oFTA,s.oFGA,100)},
+  {g:"Defence", label:"Kills (3 stops in a row)",       op:">=", t:8,   dec:0, sdec:1, f:(s,k)=>_div(k.kills,k.n)},
+  {g:"Defence", label:"Kill Shots (10-0 runs)",         op:">=", t:1,   dec:0, sdec:1, f:(s,k)=>_div(k.runs,k.n)},
+  {g:"Offence", label:"Points per Possession",          op:">",  t:1.1, dec:2, f:s=>_div(s.PTS,s.PU)},
+  {g:"Offence", label:"Offensive Rebound %",            op:">=", t:35,  dec:1, pct:true, f:s=>_div(s.OREB,s.OREB+s.oDREB,100)},
+  {g:"Offence", label:"Turnover %",                     op:"<=", t:13,  dec:1, pct:true, f:s=>_div(s.TOV,s.FGA-s.OREB+s.TOV+0.44*s.FTA,100)},
+  {g:"Offence", label:"Free Throw Rate",                op:">=", t:40,  dec:1, pct:true, f:s=>_div(s.FTA,s.FGA,100)},
+  {g:"Offence", label:"Floor % (2-Point % + 3-Point %)", op:">=", t:77, dec:1, f:s=>{const a=_div(s.FGM-s.TPM,s.FGA-s.TPA,100),b=_div(s.TPM,s.TPA,100);return a!=null&&b!=null?a+b:null;}},
+  {g:"Surrey 89ers on Offence", label:"Fast Break + Second Chance Points", op:">=", t:20, dec:0, sdec:1, f:s=>(s.FBP+s.oFBP)&&(s.SCP+s.oSCP)?(s.FBP+s.SCP)/s.n:null},
+  {g:"Surrey 89ers on Offence", label:"3-Pointers Made",         op:">=", t:10, dec:0, sdec:1, f:s=>_div(s.TPM,s.n)},
+  {g:"Surrey 89ers on Offence", label:"Points in the Paint",     op:">=", t:40, dec:0, sdec:1, f:s=>(s.PIP+s.oPIP)?s.PIP/s.n:null},
+  {g:"Surrey 89ers on Defence", label:"Opponent Fast Break + Second Chance Points", op:"<", t:20, dec:0, sdec:1, f:s=>(s.FBP+s.oFBP)&&(s.SCP+s.oSCP)?(s.oFBP+s.oSCP)/s.n:null},
+  {g:"Surrey 89ers on Defence", label:"Opponent 3-Pointers Made",     op:"<", t:10, dec:0, sdec:1, f:s=>_div(s.oTPM,s.n)},
+  {g:"Surrey 89ers on Defence", label:"Opponent Points in the Paint", op:"<", t:40, dec:0, sdec:1, f:s=>(s.PIP+s.oPIP)?s.oPIP/s.n:null},
+];
+const _goalHit=(m,v,dec)=>{
+  if(v==null) return null;
+  const x=+v.toFixed(dec);
+  return m.op==="<"?x<m.t:m.op==="<="?x<=m.t:m.op===">"?x>m.t:x>=m.t;
+};
+
+// Kills and 10-0 runs from the play-by-play.
+// Returns {gameId:{team:{n,kills,runs}}}.
+//   Possession — back-to-back plays by the same team in a period, so an
+//                offensive rebound keeps the same possession alive.
+//   Stop       — an opponent possession that ends with no points.
+//   Kill       — every 3 stops in a row (6 in a row = 2 kills); a streak
+//                carries over the quarter break.
+//   10-0 run   — 10+ unanswered points, counted once per run.
+// Uses computePlayTypes() for the plays: it sorts by period and clock, because
+// action numbers alone are not in true game order.
+function computeStopsAndRuns(rows, madeOf){
+  const out={};
+  const slot=(g,t)=>{ const o=out[g]=out[g]||{}; return o[t]=o[t]||{n:1,kills:0,runs:0}; };
+
+  const poss={};
+  computePlayTypes(rows,madeOf).plays.forEach(p=>{
+    const list=poss[p.gid]=poss[p.gid]||[], last=list[list.length-1];
+    if(last&&last.team===p.team&&last.q===p.q) last.pts+=p.pts;
+    else list.push({team:p.team,opp:p.opp,q:p.q,pts:p.pts});
+  });
+  Object.entries(poss).forEach(([gid,list])=>{
+    const streak={};
+    list.forEach(p=>{
+      const def=slot(gid,p.opp);
+      if(p.pts>0){ streak[p.opp]=0; return; }
+      streak[p.opp]=(streak[p.opp]||0)+1;
+      if(streak[p.opp]%3===0) def.kills++;
+    });
+  });
+
+  const byGame={};
+  rows.forEach(r=>{ if(out[r["Game id"]]) (byGame[r["Game id"]]=byGame[r["Game id"]]||[]).push(r); });
+  const VAL={"3pt":3,"2pt":2,"freethrow":1};
+  Object.entries(byGame).forEach(([gid,evs])=>{
+    evs.sort((a,b)=>(a.Quarter-b.Quarter)||((parseClockToSeconds(b.Time)||0)-(parseClockToSeconds(a.Time)||0))||((a.ActionNum||0)-(b.ActionNum||0)));
+    let team=null, run=0, prev=0;
+    evs.forEach(e=>{
+      const total=(+e["Score H"]||0)+(+e["Score A"]||0), moved=total>prev;
+      prev=Math.max(prev,total);
+      const val=VAL[e.Action];
+      if(!val||!e.Team) return;
+      const mk=madeOf(e);
+      if(!(mk==null?moved:mk)) return;
+      if(e.Team!==team){ team=e.Team; run=0; }
+      if(run<10&&run+val>=10) slot(gid,team).runs++;
+      run+=val;
+    });
+  });
+  return out;
+}
+
+function renderPerfGoals(db,SURREY){
+  const el=document.getElementById("ss-goals");
+  if(!el) return;
+  try{
+    const slb=r=>(r._comp||"SLB")==="SLB";
+    const made={};
+    (db.raw.shots||[]).forEach(s=>{ if(s.ActionNum!=null) made[s["Game id"]+"|"+s.ActionNum]=!!s.Success; });
+    const madeOf=e=>{ const v=made[e["Game id"]+"|"+e.ActionNum]; return v===undefined?null:v; };
+    const seq=computeStopsAndRuns((db.raw.pbp||[]).filter(slb),madeOf);
+    const kSum=ps=>{
+      const k={n:0,kills:0,runs:0};
+      ps.forEach(([r])=>{ const x=(seq[r["Game id"]]||{})[r.Team]; if(x) Object.keys(k).forEach(f=>{k[f]+=x[f];}); });
+      return k;
+    };
+
+    const byGame={}; db.raw.ts.filter(slb).forEach(r=>{(byGame[r["Game id"]]=byGame[r["Game id"]]||[]).push(r);});
+    const byTeam={};
+    Object.values(byGame).forEach(g=>{ if(g.length===2) [[g[0],g[1]],[g[1],g[0]]].forEach(p=>{(byTeam[p[0].Team]=byTeam[p[0].Team]||[]).push(p);}); });
+    const ours=(byTeam[SURREY]||[]).slice().sort((a,b)=>new Date(b[0].Date)-new Date(a[0].Date)); // newest first
+    if(!ours.length){ el.innerHTML="<div class='loading-state'>No league games played yet</div>"; return; }
+
+    const games=ours.map(p=>{ const s=_trendSums([p]), k=kSum([p]); return {r:p[0],o:p[1],win:p[0].Result==="WIN",v:PERF_GOALS.map(m=>m.f(s,k))}; });
+    games.forEach(g=>{ g.hit=g.v.map((v,i)=>_goalHit(PERF_GOALS[i],v,PERF_GOALS[i].dec)); g.total=g.hit.filter(Boolean).length; g.of=g.hit.filter(h=>h!=null).length; });
+    const season=Object.fromEntries(Object.entries(byTeam).map(([t,ps])=>{ const s=_trendSums(ps),k=kSum(ps); return [t,PERF_GOALS.map(m=>m.f(s,k))]; }));
+
+    const fv=(m,v,dec)=>v==null?"—":v.toFixed(dec)+(m.pct?"%":"");
+    const tgt=m=>{ const n=m.t.toFixed(m.dec===2?1:0)+(m.pct?"%":""); return {"<":`Under ${n}`,">":`Over ${n}`,"<=":`${n} or less`,">=":`${n}+`}[m.op]; };
+    const rec=list=>{ const w=list.filter(g=>g.win).length; return `${w}–${list.length-w}`; };
+    const avg=list=>list.length?(list.reduce((a,g)=>a+g.total,0)/list.length).toFixed(1):"—";
+    const wins=games.filter(g=>g.win), losses=games.filter(g=>!g.win), L=games[0];
+
+    const block=(lbl,val,sub)=>`<div class="pg-block"><div class="pg-lbl">${lbl}</div><div class="pg-val">${val}</div><div class="pg-sub">${sub}</div></div>`;
+    const summary=`<div class="pg-summary">
+      ${block("Last game",`${L.total}<span> of ${L.of}</span>`,`${L.win?"Won":"Lost"} ${L.r["Pts Scored"]}–${L.r["Pts Allowed"]} ${L.r.Location==="AWAY"?"at":"vs"} ${teamShort(L.o.Team)}`)}
+      ${block("Season average",avg(games),`goals hit per game`)}
+      ${block("In wins",avg(wins),`${wins.length} game${wins.length===1?"":"s"}`)}
+      ${block("In losses",avg(losses),`${losses.length} game${losses.length===1?"":"s"}`)}
+    </div>`;
+
+    const head=`<tr><th class="pg-name">Goal</th><th>Target</th><th>Season</th><th>League Rank</th><th>Games Hit</th><th title="Our win–loss record in games where we hit this goal">Record When Hit</th>${games.map((g,i)=>
+      `<th class="pg-game${i===0?" pg-first":""}"><div>${new Date(g.r.Date).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</div><div class="pg-opp">${g.r.Location==="AWAY"?"@ ":""}${teamShort(g.o.Team)}</div><div class="${g.win?"td-green":"td-red"}">${g.win?"W":"L"} ${g.r["Pts Scored"]}–${g.r["Pts Allowed"]}</div></th>`).join("")}</tr>`;
+    const totals=`<tr class="pg-total"><td class="pg-name">Goals hit</td><td></td><td class="td-num">${avg(games)}</td><td></td><td></td><td></td>${games.map((g,i)=>`<td class="pg-game${i===0?" pg-first":""}">${g.total}<span>/${g.of}</span></td>`).join("")}</tr>`;
+    let grp=null;
+    const body=PERF_GOALS.map((m,i)=>{
+      const sdec=m.sdec!=null?m.sdec:m.dec, sv=season[SURREY][i], sHit=_goalHit(m,sv,sdec);
+      const lower=m.op[0]==="<", vals=Object.values(season).map(a=>a[i]).filter(v=>v!=null);
+      const rank=sv==null?null:1+vals.filter(v=>lower?v<sv:v>sv).length;
+      const hits=games.filter(g=>g.hit[i]), of=games.filter(g=>g.hit[i]!=null).length;
+      const sep=m.g!==grp?`<tr class="pg-group"><td class="pg-name">${grp=m.g}</td><td colspan="${5+games.length}"></td></tr>`:"";
+      return sep+`<tr><td class="pg-name">${m.label}</td><td class="pg-target">${tgt(m)}</td>
+        <td class="td-num ${sHit==null?"":sHit?"td-green":"td-red"}">${fv(m,sv,sdec)}</td>
+        <td class="td-num">${rank?`#${rank}<span class="pg-of"> of ${vals.length}</span>`:"—"}</td>
+        <td class="td-num">${of?`${hits.length}<span class="pg-of"> of ${of}</span>`:"—"}</td>
+        <td class="td-num">${hits.length?rec(hits):"—"}</td>
+        ${games.map((g,j)=>`<td class="pg-game${j===0?" pg-first":""}"><span class="pg-cell${g.hit[i]?" pg-hit":""}" ${g.hit[i]==null?"":`aria-label="${fv(m,g.v[i],m.dec)}, ${g.hit[i]?"hit":"missed"}"`}>${fv(m,g.v[i],m.dec)}</span></td>`).join("")}</tr>`;
+    }).join("");
+
+    el.innerHTML=summary+`<div class="table-scroll pg-scroll" tabindex="0" role="region" aria-label="Performance goals, game by game"><table class="data-table pg-table"><thead>${head}</thead><tbody>${totals}${body}</tbody></table></div>
+      <div class="pt-notes"><span class="pg-cell pg-hit" style="min-width:0;padding:1px 8px">Filled</span> = goal hit. League games only, newest first.
+        <details style="margin-top:6px"><summary style="cursor:pointer">How each goal is counted</summary><ul style="margin:6px 0 0 18px">
+          <li>Kill: every 3 opponent possessions in a row with no points, so 6 in a row is 2 kills. An offensive rebound keeps the possession alive. Streaks carry over quarter breaks.</li>
+          <li>Surrey 89ers goals: reach the number on offence, and hold the opponent under it on defence.</li>
+          <li>Kill shot: 10 or more unanswered points, counted once per run.</li>
+          <li>Floor %: our 2-point % plus our 3-point %. For example, 44% + 33% = 77.</li>
+          <li>Free throw rate: free throws attempted ÷ field goals attempted.</li>
+          <li>Rebound %: share of the rebounds available at that basket. Turnover %: turnovers ÷ possessions.</li>
+        </ul></details></div>`;
+  }catch(e){
+    console.error("[DC] performance goals failed",e);
+    el.innerHTML="<div class='loading-state'>Couldn't build the performance goals — see console</div>";
+  }
+}
+
 async function renderSelfScout(){
   const db=await loadData();
   const SURREY="SURREY 89ERS";
   const t=db.teamAgg[SURREY];
   if(!t) return;
+  renderPerfGoals(db,SURREY);
   initSeasonTrend(db,SURREY);
   const total=Object.keys(db.teamAgg).length;
   const offR=getRanks(db.teamAgg,"offrtg");
