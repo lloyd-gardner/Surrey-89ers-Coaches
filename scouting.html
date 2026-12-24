@@ -128,7 +128,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
 .pg-table .pg-name{position:sticky;left:0;z-index:2;background:#0f1f16;font-weight:600;border-right:1px solid var(--border-soft)}
 .pg-table tr:hover td.pg-name{background:#12271b}
 .pg-table .pg-target{color:rgba(250,249,246,0.7)}
-.pg-table .pg-of,.pg-table .pg-total span{color:rgba(250,249,246,0.5);font-weight:400;font-size:11px}
+.pg-table .pg-total span{color:rgba(250,249,246,0.5);font-weight:400;font-size:11px}
 .pg-table .pg-game{text-align:center}
 .pg-table th.pg-game{letter-spacing:0.3px;line-height:1.5;text-transform:none;font-size:10px}
 .pg-table th .pg-opp{color:var(--offwhite);font-size:11px}
@@ -389,7 +389,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
     <div class="nav-tab" id="tab-team-profiles" onclick="showSection('team-profiles')">👥 Team Profiles</div>
     <div class="nav-tab" id="tab-player-slides" onclick="showSection('player-slides')">🃏 Player Slides</div>
     <div class="nav-tab" id="tab-self-scout" onclick="showSection('self-scout')">🟢 Surrey 89ers</div>
-    <div class="nav-tab" id="tab-synergy-scouting" onclick="showSection('synergy-scouting')">🎯 Synergy Scouting</div>
     <div class="nav-tab" id="tab-out-of-bounds" onclick="showSection('out-of-bounds')">🎬 Out of Bounds</div>
   </div>
 
@@ -657,28 +656,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--offwhite);m
       </div>
 
     <!-- ── TEAM PROFILES ── -->
-    <!-- ── SYNERGY SCOUTING (separate from LiveStats data) ── -->
-    <div class="section-view" id="section-synergy-scouting">
-      <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
-        <div>
-          <div class="page-title">Synergy Scouting</div>
-          <div class="page-sub">Tendency reports from manually-uploaded Synergy clip exports — kept separate from LiveStats data. Upload new reports from the Admin panel.</div>
-        </div>
-        <button class="btn no-print" id="syn-export-btn" style="display:none" onclick="exportSynergyReport()">⬇ Export to Excel</button>
-      </div>
-
-      <div style="margin-bottom:20px">
-        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Opponent</div>
-        <select id="syn-opponent-select" class="btn" style="min-width:240px" onchange="loadSynergyReportFor(this.value)">
-          <option value="">Select an opponent…</option>
-        </select>
-      </div>
-
-      <div id="syn-content">
-        <div class="loading-state">Choose an opponent above to view their Synergy scouting report.</div>
-      </div>
-    </div>
-
     <!-- ── OUT OF BOUNDS (out-of-bounds.js + data/out-of-bounds/) ── -->
     <div class="section-view" id="section-out-of-bounds">
       <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
@@ -1734,7 +1711,7 @@ function playerRowHTML(p, showGrade=true){
 // ═══════════════════════════════════════════
 // SECTION NAV
 // ═══════════════════════════════════════════
-const SECS=["league","league-leaders","next-opponent","team-profiles","player-slides","self-scout","synergy-scouting","out-of-bounds"];
+const SECS=["league","league-leaders","next-opponent","team-profiles","player-slides","self-scout","out-of-bounds"];
 let loaded={};
 function showSection(id){
   SECS.forEach(s=>{
@@ -1758,7 +1735,6 @@ function showSection(id){
     ({
       "league":renderLeague,
       "next-opponent":renderNextOpponent,
-      "synergy-scouting":renderSynergyScoutingTab,
       "team-profiles":renderTPSelector,
       "player-slides":renderSlides,
       "self-scout":renderSelfScout,
@@ -6956,27 +6932,26 @@ function drawSeasonTrend(){
 // defence. To change a target, edit `t` (and `op` if the direction changes).
 // A game is judged on the number as displayed, so a cell reading 73.0% always
 // counts as hitting a 73% target.
-//   f(s, k) — s = _trendSums() totals for one game or a whole season,
-//             k = play-by-play totals from computeStopsAndRuns()
-// Season figures are true totals (e.g. all points ÷ all possessions).
+//   f(s, k) — s = _trendSums() totals for the game,
+//             k = play-by-play counts from computeStopsAndRuns()
 const PERF_GOALS=[
   {g:"Defence", label:"Opponent Points per Possession", op:"<",  t:1.0, dec:2, f:s=>_div(s.PA,s.PO)},
   {g:"Defence", label:"Defensive Rebound %",            op:">=", t:73,  dec:1, pct:true, f:s=>_div(s.DREB,s.DREB+s.oOREB,100)},
   {g:"Defence", label:"Forced Turnover %",              op:">=", t:20,  dec:1, pct:true, f:s=>_div(s.oTOV,s.oFGA-s.oOREB+s.oTOV+0.44*s.oFTA,100)},
   {g:"Defence", label:"Opponent Free Throw Rate",       op:"<",  t:33,  dec:1, pct:true, f:s=>_div(s.oFTA,s.oFGA,100)},
-  {g:"Defence", label:"Kills (3 stops in a row)",       op:">=", t:8,   dec:0, sdec:1, f:(s,k)=>_div(k.kills,k.n)},
-  {g:"Defence", label:"Kill Shots (10-0 runs)",         op:">=", t:1,   dec:0, sdec:1, f:(s,k)=>_div(k.runs,k.n)},
+  {g:"Defence", label:"Kills (3 stops in a row)",       op:">=", t:8,   dec:0, f:(s,k)=>_div(k.kills,k.n)},
+  {g:"Defence", label:"Kill Shots (10-0 runs)",         op:">=", t:1,   dec:0, f:(s,k)=>_div(k.runs,k.n)},
   {g:"Offence", label:"Points per Possession",          op:">",  t:1.1, dec:2, f:s=>_div(s.PTS,s.PU)},
   {g:"Offence", label:"Offensive Rebound %",            op:">=", t:35,  dec:1, pct:true, f:s=>_div(s.OREB,s.OREB+s.oDREB,100)},
   {g:"Offence", label:"Turnover %",                     op:"<=", t:13,  dec:1, pct:true, f:s=>_div(s.TOV,s.FGA-s.OREB+s.TOV+0.44*s.FTA,100)},
   {g:"Offence", label:"Free Throw Rate",                op:">=", t:40,  dec:1, pct:true, f:s=>_div(s.FTA,s.FGA,100)},
   {g:"Offence", label:"Floor % (2-Point % + 3-Point %)", op:">=", t:77, dec:1, f:s=>{const a=_div(s.FGM-s.TPM,s.FGA-s.TPA,100),b=_div(s.TPM,s.TPA,100);return a!=null&&b!=null?a+b:null;}},
-  {g:"Surrey 89ers on Offence", label:"Fast Break + Second Chance Points", op:">=", t:20, dec:0, sdec:1, f:s=>(s.FBP+s.oFBP)&&(s.SCP+s.oSCP)?(s.FBP+s.SCP)/s.n:null},
-  {g:"Surrey 89ers on Offence", label:"3-Pointers Made",         op:">=", t:10, dec:0, sdec:1, f:s=>_div(s.TPM,s.n)},
-  {g:"Surrey 89ers on Offence", label:"Points in the Paint",     op:">=", t:40, dec:0, sdec:1, f:s=>(s.PIP+s.oPIP)?s.PIP/s.n:null},
-  {g:"Surrey 89ers on Defence", label:"Opponent Fast Break + Second Chance Points", op:"<", t:20, dec:0, sdec:1, f:s=>(s.FBP+s.oFBP)&&(s.SCP+s.oSCP)?(s.oFBP+s.oSCP)/s.n:null},
-  {g:"Surrey 89ers on Defence", label:"Opponent 3-Pointers Made",     op:"<", t:10, dec:0, sdec:1, f:s=>_div(s.oTPM,s.n)},
-  {g:"Surrey 89ers on Defence", label:"Opponent Points in the Paint", op:"<", t:40, dec:0, sdec:1, f:s=>(s.PIP+s.oPIP)?s.oPIP/s.n:null},
+  {g:"Surrey 89ers on Offence", label:"Fast Break + Second Chance Points", op:">=", t:20, dec:0, f:s=>(s.FBP+s.oFBP)&&(s.SCP+s.oSCP)?(s.FBP+s.SCP)/s.n:null},
+  {g:"Surrey 89ers on Offence", label:"3-Pointers Made",         op:">=", t:10, dec:0, f:s=>_div(s.TPM,s.n)},
+  {g:"Surrey 89ers on Offence", label:"Points in the Paint",     op:">=", t:40, dec:0, f:s=>(s.PIP+s.oPIP)?s.PIP/s.n:null},
+  {g:"Surrey 89ers on Defence", label:"Opponent Fast Break + Second Chance Points", op:"<", t:20, dec:0, f:s=>(s.FBP+s.oFBP)&&(s.SCP+s.oSCP)?(s.oFBP+s.oSCP)/s.n:null},
+  {g:"Surrey 89ers on Defence", label:"Opponent 3-Pointers Made",     op:"<", t:10, dec:0, f:s=>_div(s.oTPM,s.n)},
+  {g:"Surrey 89ers on Defence", label:"Opponent Points in the Paint", op:"<", t:40, dec:0, f:s=>(s.PIP+s.oPIP)?s.oPIP/s.n:null},
 ];
 const _goalHit=(m,v,dec)=>{
   if(v==null) return null;
@@ -7044,21 +7019,16 @@ function renderPerfGoals(db,SURREY){
     (db.raw.shots||[]).forEach(s=>{ if(s.ActionNum!=null) made[s["Game id"]+"|"+s.ActionNum]=!!s.Success; });
     const madeOf=e=>{ const v=made[e["Game id"]+"|"+e.ActionNum]; return v===undefined?null:v; };
     const seq=computeStopsAndRuns((db.raw.pbp||[]).filter(slb),madeOf);
-    const kSum=ps=>{
-      const k={n:0,kills:0,runs:0};
-      ps.forEach(([r])=>{ const x=(seq[r["Game id"]]||{})[r.Team]; if(x) Object.keys(k).forEach(f=>{k[f]+=x[f];}); });
-      return k;
-    };
+    const kOf=r=>(seq[r["Game id"]]||{})[r.Team]||{n:0,kills:0,runs:0};
 
     const byGame={}; db.raw.ts.filter(slb).forEach(r=>{(byGame[r["Game id"]]=byGame[r["Game id"]]||[]).push(r);});
-    const byTeam={};
-    Object.values(byGame).forEach(g=>{ if(g.length===2) [[g[0],g[1]],[g[1],g[0]]].forEach(p=>{(byTeam[p[0].Team]=byTeam[p[0].Team]||[]).push(p);}); });
-    const ours=(byTeam[SURREY]||[]).slice().sort((a,b)=>new Date(b[0].Date)-new Date(a[0].Date)); // newest first
+    const ours=Object.values(byGame).filter(g=>g.length===2&&g.some(r=>r.Team===SURREY))
+      .map(g=>g[0].Team===SURREY?[g[0],g[1]]:[g[1],g[0]])
+      .sort((a,b)=>new Date(b[0].Date)-new Date(a[0].Date)); // newest first
     if(!ours.length){ el.innerHTML="<div class='loading-state'>No league games played yet</div>"; return; }
 
-    const games=ours.map(p=>{ const s=_trendSums([p]), k=kSum([p]); return {r:p[0],o:p[1],win:p[0].Result==="WIN",v:PERF_GOALS.map(m=>m.f(s,k))}; });
+    const games=ours.map(p=>{ const s=_trendSums([p]), k=kOf(p[0]); return {r:p[0],o:p[1],win:p[0].Result==="WIN",v:PERF_GOALS.map(m=>m.f(s,k))}; });
     games.forEach(g=>{ g.hit=g.v.map((v,i)=>_goalHit(PERF_GOALS[i],v,PERF_GOALS[i].dec)); g.total=g.hit.filter(Boolean).length; g.of=g.hit.filter(h=>h!=null).length; });
-    const season=Object.fromEntries(Object.entries(byTeam).map(([t,ps])=>{ const s=_trendSums(ps),k=kSum(ps); return [t,PERF_GOALS.map(m=>m.f(s,k))]; }));
 
     const fv=(m,v,dec)=>v==null?"—":v.toFixed(dec)+(m.pct?"%":"");
     const tgt=m=>{ const n=m.t.toFixed(m.dec===2?1:0)+(m.pct?"%":""); return {"<":`Under ${n}`,">":`Over ${n}`,"<=":`${n} or less`,">=":`${n}+`}[m.op]; };
@@ -7074,20 +7044,14 @@ function renderPerfGoals(db,SURREY){
       ${block("In losses",avg(losses),`${losses.length} game${losses.length===1?"":"s"}`)}
     </div>`;
 
-    const head=`<tr><th class="pg-name">Goal</th><th>Target</th><th>Season</th><th>League Rank</th><th>Games Hit</th><th title="Our win–loss record in games where we hit this goal">Record When Hit</th>${games.map((g,i)=>
+    const head=`<tr><th class="pg-name">Goal</th><th>Target</th><th title="Our win–loss record in games where we hit this goal">Record When Hit</th>${games.map((g,i)=>
       `<th class="pg-game${i===0?" pg-first":""}"><div>${new Date(g.r.Date).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</div><div class="pg-opp">${g.r.Location==="AWAY"?"@ ":""}${teamShort(g.o.Team)}</div><div class="${g.win?"td-green":"td-red"}">${g.win?"W":"L"} ${g.r["Pts Scored"]}–${g.r["Pts Allowed"]}</div></th>`).join("")}</tr>`;
-    const totals=`<tr class="pg-total"><td class="pg-name">Goals hit</td><td></td><td class="td-num">${avg(games)}</td><td></td><td></td><td></td>${games.map((g,i)=>`<td class="pg-game${i===0?" pg-first":""}">${g.total}<span>/${g.of}</span></td>`).join("")}</tr>`;
+    const totals=`<tr class="pg-total"><td class="pg-name">Goals hit</td><td></td><td></td>${games.map((g,i)=>`<td class="pg-game${i===0?" pg-first":""}">${g.total}<span>/${g.of}</span></td>`).join("")}</tr>`;
     let grp=null;
     const body=PERF_GOALS.map((m,i)=>{
-      const sdec=m.sdec!=null?m.sdec:m.dec, sv=season[SURREY][i], sHit=_goalHit(m,sv,sdec);
-      const lower=m.op[0]==="<", vals=Object.values(season).map(a=>a[i]).filter(v=>v!=null);
-      const rank=sv==null?null:1+vals.filter(v=>lower?v<sv:v>sv).length;
-      const hits=games.filter(g=>g.hit[i]), of=games.filter(g=>g.hit[i]!=null).length;
-      const sep=m.g!==grp?`<tr class="pg-group"><td class="pg-name">${grp=m.g}</td><td colspan="${5+games.length}"></td></tr>`:"";
+      const hits=games.filter(g=>g.hit[i]);
+      const sep=m.g!==grp?`<tr class="pg-group"><td class="pg-name">${grp=m.g}</td><td colspan="${2+games.length}"></td></tr>`:"";
       return sep+`<tr><td class="pg-name">${m.label}</td><td class="pg-target">${tgt(m)}</td>
-        <td class="td-num ${sHit==null?"":sHit?"td-green":"td-red"}">${fv(m,sv,sdec)}</td>
-        <td class="td-num">${rank?`#${rank}<span class="pg-of"> of ${vals.length}</span>`:"—"}</td>
-        <td class="td-num">${of?`${hits.length}<span class="pg-of"> of ${of}</span>`:"—"}</td>
         <td class="td-num">${hits.length?rec(hits):"—"}</td>
         ${games.map((g,j)=>`<td class="pg-game${j===0?" pg-first":""}"><span class="pg-cell${g.hit[i]?" pg-hit":""}" ${g.hit[i]==null?"":`aria-label="${fv(m,g.v[i],m.dec)}, ${g.hit[i]?"hit":"missed"}"`}>${fv(m,g.v[i],m.dec)}</span></td>`).join("")}</tr>`;
     }).join("");
@@ -7328,197 +7292,6 @@ async function init(){
   loaded["league"]=true;
   renderLeague();
 }
-// ── SYNERGY SCOUTING TAB (separate from LiveStats/Next Opponent) ──
-// Read-only here — reports are generated and written from admin.html.
-let CURRENT_SYNERGY_REPORT = null;
-let SYNERGY_OPPONENTS_LOADED = false;
-
-async function renderSynergyScoutingTab(){
-  if(!SYNERGY_OPPONENTS_LOADED){
-    const reports = await sbFetch("synergy_reports?select=opponent_name,created_at&order=created_at.desc");
-    const seen = new Set();
-    const sel = document.getElementById("syn-opponent-select");
-    (reports||[]).forEach(r=>{
-      if(seen.has(r.opponent_name)) return;
-      seen.add(r.opponent_name);
-      const opt = document.createElement("option");
-      opt.value = r.opponent_name;
-      opt.textContent = fullNameMap[r.opponent_name] || teamShort(r.opponent_name);
-      sel.appendChild(opt);
-    });
-    SYNERGY_OPPONENTS_LOADED = true;
-    // Default to the current Next Opponent if they have a report
-    if(NEXT_OPP && seen.has(NEXT_OPP)){
-      sel.value = NEXT_OPP;
-      loadSynergyReportFor(NEXT_OPP);
-    }
-  }
-}
-
-async function loadSynergyReportFor(opponentCaps){
-  const content = document.getElementById("syn-content");
-  const exportBtn = document.getElementById("syn-export-btn");
-  exportBtn.style.display = "none";
-  CURRENT_SYNERGY_REPORT = null;
-  if(!opponentCaps){
-    content.innerHTML = '<div class="loading-state">Choose an opponent above to view their Synergy scouting report.</div>';
-    return;
-  }
-  content.innerHTML = '<div class="loading-state"><div class="loading-spinner"></div></div>';
-  try{
-    const rows = await sbFetch(`synergy_reports?opponent_name=eq.${encodeURIComponent(opponentCaps)}&order=created_at.desc&limit=1`);
-    const rpt = rows && rows[0];
-    if(!rpt){
-      content.innerHTML = '<div class="loading-state">No Synergy report uploaded yet for '+teamShort(opponentCaps)+' — generate one from the Admin panel (Synergy Reports button).</div>';
-      return;
-    }
-    CURRENT_SYNERGY_REPORT = rpt;
-    const s = rpt.summary || {};
-    const r = s.report;
-    if(!r){
-      content.innerHTML = '<div class="loading-state">This report was generated with an older version of the tool — re-upload the same CSVs from the Admin panel to refresh it.</div>';
-      return;
-    }
-    exportBtn.style.display = "inline-block";
-
-    const gamesUsed = await sbFetch(`synergy_games?report_id=eq.${rpt.id}&select=game_label,game_date,raw_row_count&order=game_date.asc`);
-    const gamesUsedHtml = (gamesUsed||[]).map(g=>
-      `<li>${g.game_label||"Game"} — ${g.game_date||"date unknown"} (${g.raw_row_count} possessions tagged)</li>`).join("");
-
-    const teamLabel = fullNameMap[opponentCaps] || teamShort(opponentCaps);
-    const bullets = arr => (arr||[]).map(x=>`<li style="margin-bottom:4px">${x}</li>`).join("");
-
-    const topActionsRows = (r.topActions||[]).map(t=>`
-      <tr><td>${t.type}</td><td>${t.frequencyPct}%</td><td>${t.possessions}</td>
-        <td style="font-weight:700;color:${t.ppp>=1?'var(--green)':'var(--red)'}">${t.ppp}</td></tr>`).join("");
-
-    const playerCardsHtml = (r.playerCards||[]).map(pc=>`
-      <div class="card" style="margin-bottom:12px">
-        <div class="card-header"><div class="card-title">${pc.player}</div><span class="pill pill-blue">${pc.role}</span></div>
-        <div class="card-body">
-          <ul style="padding-left:18px;font-size:13px;line-height:1.5">${bullets(pc.bullets)}</ul>
-        </div>
-      </div>`).join("") || '<div style="color:var(--muted);font-size:13px">Not enough per-player volume yet.</div>';
-
-    const prCreatorsHtml = (r.prReport.creators||[]).slice(0,6).map(c=>
-      `<li>${c.player} — ${c.stat.possessions} reps, ${c.stat.ppp} PPP</li>`).join("");
-    const prSidesHtml = (r.prReport.sideBreakdown||[]).map(l=>`<li>${l.label}: ${l.count}</li>`).join("");
-
-    const transThreatsHtml = (r.transitionReport.threats||[]).slice(0,6).map(t=>
-      `<li>${t.player} — ${t.stat.possessions} reps, ${t.stat.ppp} PPP</li>`).join("");
-    const transSubtypesHtml = (r.transitionReport.subtypes||[]).map(l=>`<li>${l.label}: ${l.count}</li>`).join("");
-
-    const postThreatsHtml = (r.postUpReport.threats||[]).slice(0,6).map(t=>
-      `<li>${t.player} — ${t.stat.possessions} reps, ${t.stat.ppp} PPP${t.locs&&t.locs.length?` (mostly ${t.locs[0].label})`:""}</li>`).join("");
-
-    const mostEffHtml = bullets((r.mostEffective||[]).map(t=>`${t.type} — ${t.ppp} PPP over ${t.possessions} reps`));
-    const leastEffHtml = bullets((r.leastEffective||[]).map(t=>`${t.type} — ${t.ppp} PPP over ${t.possessions} reps`));
-
-    const defenseNotesHtml = bullets(r.defenseNotes||[]);
-
-    content.innerHTML = `
-      <div style="font-size:11px;color:var(--muted);margin-bottom:16px">
-        ${rpt.games_included} games · ${rpt.date_range_start||"?"} → ${rpt.date_range_end||"?"} · ${s.totalPossessions||0} possessions tracked
-      </div>
-
-      <div class="card" style="margin-bottom:24px">
-        <div class="card-header"><div class="card-title">Games Included</div></div>
-        <div class="card-body"><ul style="padding-left:18px;font-size:13px;line-height:1.6">${gamesUsedHtml || '<li style="color:var(--muted)">No game metadata recorded</li>'}</ul></div>
-      </div>
-
-      <div class="card" style="margin-bottom:24px">
-        <div class="card-header"><div class="card-title">Offensive Identity</div></div>
-        <div class="card-body" style="font-size:14px;line-height:1.6">${r.identityLine}</div>
-      </div>
-
-      <div class="section-header"><div class="section-label">Top Offensive Actions</div></div>
-      <div class="card" style="margin-bottom:24px">
-        <table class="data-table">
-          <thead><tr><th>Action</th><th>Freq %</th><th>Poss</th><th>PPP</th></tr></thead>
-          <tbody>${topActionsRows}</tbody>
-        </table>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:24px">
-        <div class="card">
-          <div class="card-header"><div class="card-title">Most Effective</div></div>
-          <div class="card-body"><ul style="padding-left:18px;font-size:13px;line-height:1.6">${mostEffHtml || '<li style="color:var(--muted)">Not enough data yet</li>'}</ul></div>
-        </div>
-        <div class="card">
-          <div class="card-header"><div class="card-title">Least Effective / Live With It</div></div>
-          <div class="card-body"><ul style="padding-left:18px;font-size:13px;line-height:1.6">${leastEffHtml || '<li style="color:var(--muted)">Not enough data yet</li>'}</ul></div>
-        </div>
-      </div>
-
-      <div class="section-header"><div class="section-label">Player Tendency Cards</div></div>
-      <div style="margin-bottom:8px">${playerCardsHtml}</div>
-
-      <div class="grid-2" style="margin-bottom:24px;margin-top:16px">
-        <div class="card">
-          <div class="card-header"><div class="card-title">P&amp;R Report</div></div>
-          <div class="card-body" style="font-size:13px">
-            <div style="font-weight:700;margin-bottom:4px">Main Creators</div>
-            <ul style="padding-left:18px;line-height:1.6;margin-bottom:12px">${prCreatorsHtml || '<li style="color:var(--muted)">—</li>'}</ul>
-            <div style="font-weight:700;margin-bottom:4px">Side Breakdown</div>
-            <ul style="padding-left:18px;line-height:1.6">${prSidesHtml || '<li style="color:var(--muted)">—</li>'}</ul>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header"><div class="card-title">Transition Report</div></div>
-          <div class="card-body" style="font-size:13px">
-            <div style="font-weight:700;margin-bottom:4px">Threats</div>
-            <ul style="padding-left:18px;line-height:1.6;margin-bottom:12px">${transThreatsHtml || '<li style="color:var(--muted)">—</li>'}</ul>
-            <div style="font-weight:700;margin-bottom:4px">Common Looks</div>
-            <ul style="padding-left:18px;line-height:1.6">${transSubtypesHtml || '<li style="color:var(--muted)">—</li>'}</ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:24px">
-        <div class="card-header"><div class="card-title">Post-Up Report</div></div>
-        <div class="card-body" style="font-size:13px">
-          <ul style="padding-left:18px;line-height:1.6">${postThreatsHtml || '<li style="color:var(--muted)">No significant post-up volume</li>'}</ul>
-        </div>
-      </div>
-
-      <div class="section-header"><div class="section-label">Defensive Game Plan</div></div>
-      <div class="card" style="margin-bottom:24px;border-color:rgba(224,85,85,0.3)">
-        <div class="card-header"><div class="card-title" style="color:var(--red)">Defensive Read</div></div>
-        <div class="card-body">
-          <ul style="padding-left:18px;font-size:14px;line-height:1.7">${defenseNotesHtml || '<li style="color:var(--muted)">Not enough data yet</li>'}</ul>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><div class="card-title">One-Line Scout Summary</div></div>
-        <div class="card-body" style="font-size:14px;line-height:1.6;font-weight:600">${r.oneLiner || "—"}</div>
-      </div>
-    `;
-  } catch(e){
-    console.error("loadSynergyReportFor error:", e);
-    content.innerHTML = '<div class="loading-state">Could not load Synergy report.</div>';
-  }
-}
-
-function exportSynergyReport(){
-  const rpt = CURRENT_SYNERGY_REPORT;
-  if(!rpt || typeof XLSX === "undefined") return;
-  const s = rpt.summary || {};
-  const r = s.report || {};
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
-    { Opponent: rpt.opponent_name, Games: rpt.games_included,
-      From: rpt.date_range_start, To: rpt.date_range_end, "Overall PPP": s.overallPpp,
-      "One-Line Summary": r.oneLiner || "" }
-  ]), "Overview");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s.playTypeTable||[]), "Offense Play Types");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s.defensePlayTypeTable||[]), "Defense Play Types");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((r.defenseNotes||[]).map(n=>({Note:n}))), "Defensive Read");
-  const playerRows = (r.playerCards||[]).map(pc=>({ Player:pc.player, Role:pc.role, Possessions:pc.totalPossessions, Notes:pc.bullets.join(" | ") }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(playerRows), "Player Cards");
-  XLSX.writeFile(wb, `${rpt.opponent_name.replace(/\s+/g,"_")}_synergy_report.xlsx`);
-}
-
 </script>
 
 <script>
